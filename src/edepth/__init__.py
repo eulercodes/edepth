@@ -12,13 +12,13 @@ from .config import (
     TrainConfig,
     load_config,
 )
-from .models import EDepth
+from .models import edepth
 
 __all__ = [
     "MODEL_PRESETS",
     "ConfigError",
     "DataConfig",
-    "EDepth",
+    "edepth",
     "ExperimentConfig",
     "LossConfig",
     "ModelConfig",

@@ -30,7 +30,7 @@ from .config import ExperimentConfig, config_to_dict, save_config
 from .data import build_dataset
 from .evaluate import autocast_context, evaluate
 from .losses import build_loss
-from .models import CHECKPOINT_FORMAT, EDepth
+from .models import CHECKPOINT_FORMAT, edepth
 
 log = logging.getLogger("edepth.train")
 
@@ -91,7 +91,7 @@ class Trainer:
     def __init__(
         self,
         cfg: ExperimentConfig,
-        model: EDepth | None = None,
+        model: edepth | None = None,
         train_set: Dataset | None = None,
         val_set: Dataset | None = None,
         device: torch.device | None = None,
@@ -101,7 +101,7 @@ class Trainer:
         self.device = device or init_distributed(self.dist)
         seed_everything(cfg.train.seed + self.dist.rank)
 
-        self.model = (model or EDepth(cfg.model)).to(self.device)
+        self.model = (model or edepth(cfg.model)).to(self.device)
         self.train_set = train_set if train_set is not None else build_dataset(cfg.data, "train")
         self.val_set = val_set
         if self.val_set is None and (cfg.data.val_list or cfg.data.name == "folder"):

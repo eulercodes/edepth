@@ -63,6 +63,9 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM"]
 ignore = ["E501", "B905", "SIM108", "C408"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["edepth"]
+
 [tool.mypy]
 python_version = "3.10"
 ignore_missing_imports = true

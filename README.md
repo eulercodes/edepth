@@ -60,11 +60,11 @@ Multi-GPU: `torchrun --nproc_per_node=4 -m edepth.cli train -c configs/nyu_metri
 ### Python
 
 ```python
-from edepth import EDepth
+from edepth import edepth
 from edepth.predict import Predictor
 
 # build a model (downloads DINOv2 weights on first use)
-model = EDepth.from_preset("s", mode="metric", min_depth=0.1, max_depth=10.0)
+model = edepth.from_preset("s", mode="metric", min_depth=0.1, max_depth=10.0)
 
 # inference from a trained checkpoint; any input resolution
 predictor = Predictor("runs/nyu_metric/best.pt", device="auto", input_size=518)
@@ -75,7 +75,7 @@ depth = predictor.predict("photo.jpg")  # float32 (H, W): metres (metric) or dis
 
 ```
 src/edepth/
-  models/      ViT/DINOv2 encoder (timm), DPT decoder (Reassemble + fusion + head), EDepth
+  models/      ViT/DINOv2 encoder (timm), DPT decoder (Reassemble + fusion + head), edepth
   losses.py    SiLog, scale-shift-invariant, gradient matching, BerHu  (correctly masked)
   metrics.py   AbsRel, RMSE, delta<1.25^k, SiLog (KITTI definition), eval crops, relative alignment
   data/        one dataset class: folders or file lists; depth-safe augmentation

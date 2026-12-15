@@ -24,9 +24,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", cache: pip }
-      - name: Install CPU PyTorch, then the package
+      - name: Install matching CPU torch + torchvision, then the package
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[dev,onnx]"
       - run: pytest --cov=edepth --cov-report=term-missing
 

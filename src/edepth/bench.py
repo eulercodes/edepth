@@ -7,12 +7,12 @@ import time
 
 import torch
 
-from .models import EDepth, count_parameters
+from .models import count_parameters, edepth
 
 
 @torch.no_grad()
 def benchmark(
-    model: EDepth,
+    model: edepth,
     height: int = 518,
     width: int = 518,
     batch_size: int = 1,

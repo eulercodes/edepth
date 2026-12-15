@@ -1,11 +1,11 @@
 from .decoder import DPTDecoder, FusionBlock, Reassemble, ResidualConvUnit
 from .encoder import ViTEncoder, default_out_indices
-from .model import CHECKPOINT_FORMAT, EDepth, build_model, count_parameters
+from .model import CHECKPOINT_FORMAT, build_model, count_parameters, edepth
 
 __all__ = [
     "CHECKPOINT_FORMAT",
     "DPTDecoder",
-    "EDepth",
+    "edepth",
     "FusionBlock",
     "Reassemble",
     "ResidualConvUnit",

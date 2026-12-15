@@ -38,7 +38,7 @@ class ConfigError(ValueError):
 # --------------------------------------------------------------------------- #
 @dataclass
 class ModelConfig:
-    """Architecture of :class:`edepth.models.EDepth`.
+    """Architecture of :class:`edepth.models.edepth`.
 
     ``mode="relative"`` predicts affine-invariant *disparity* (inverse depth up
     to an unknown scale and shift, MiDaS / DPT / Depth-Anything convention).

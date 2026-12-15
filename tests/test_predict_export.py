@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import torch
 
-from edepth import EDepth, ModelConfig
+from edepth import ModelConfig, edepth
 from edepth.cli import main
 from edepth.export import export_onnx
 from edepth.predict import Predictor, save_outputs
@@ -17,7 +17,7 @@ from .conftest import TINY
 @pytest.fixture
 def ckpt(tmp_path, tiny_cfg):
     p = tmp_path / "m.pt"
-    EDepth(tiny_cfg).save(p)
+    edepth(tiny_cfg).save(p)
     return p
 
 
@@ -93,7 +93,7 @@ def test_cli_predict_missing_input_errors(tmp_path, ckpt):
 def test_onnx_export_matches_pytorch(tmp_path):
     pytest.importorskip("onnx")
     ort = pytest.importorskip("onnxruntime")
-    model = EDepth(ModelConfig(**{**TINY, "mode": "metric", "min_depth": 0.1, "max_depth": 10.0})).eval()
+    model = edepth(ModelConfig(**{**TINY, "mode": "metric", "min_depth": 0.1, "max_depth": 10.0})).eval()
     res = export_onnx(model, tmp_path / "m.onnx", 64, 96, atol=1e-3)
     assert res["max_abs_diff"] < 1e-3
     sess = ort.InferenceSession(str(tmp_path / "m.onnx"), providers=["CPUExecutionProvider"])
@@ -103,4 +103,4 @@ def test_onnx_export_matches_pytorch(tmp_path):
 
 def test_onnx_rejects_bad_size(tmp_path, tiny_cfg):
     with pytest.raises(ValueError, match="multiples"):
-        export_onnx(EDepth(tiny_cfg), tmp_path / "x.onnx", 60, 64)
+        export_onnx(edepth(tiny_cfg), tmp_path / "x.onnx", 60, 64)

@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from edepth import EDepth
+from edepth import edepth
 from edepth.config import config_from_dict, config_to_dict
 from edepth.evaluate import evaluate
 from edepth.train import Trainer, lr_lambda, make_target
@@ -68,7 +68,7 @@ def test_checkpoint_from_trainer_loads_as_model_without_pickle(exp_cfg):
     exp_cfg.train.epochs = 1
     t = Trainer(exp_cfg)
     t.fit()
-    m = EDepth.from_checkpoint(t.out_dir / "last.pt").eval()
+    m = edepth.from_checkpoint(t.out_dir / "last.pt").eval()
     x = torch.randn(1, 3, 64, 80)
     t.model.eval()
     with torch.no_grad():

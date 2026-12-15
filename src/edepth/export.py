@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from .models import EDepth
+from .models import edepth
 
 
 @contextlib.contextmanager
@@ -37,7 +37,7 @@ def _onnx_friendly_pos_embed():
 
 
 class _Wrapper(nn.Module):
-    def __init__(self, model: EDepth) -> None:
+    def __init__(self, model: edepth) -> None:
         super().__init__()
         self.model = model
 
@@ -46,7 +46,7 @@ class _Wrapper(nn.Module):
 
 
 def export_onnx(
-    model: EDepth,
+    model: edepth,
     path: str | Path,
     height: int = 518,
     width: int = 518,

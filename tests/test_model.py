@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from edepth import EDepth, ModelConfig
+from edepth import ModelConfig, edepth
 from edepth.models import DPTDecoder, ViTEncoder, default_out_indices
 
 from .conftest import TINY
@@ -10,7 +10,7 @@ from .conftest import TINY
 @pytest.mark.parametrize("shape", [(1, 3, 64, 64), (2, 3, 96, 128), (1, 3, 70, 100), (1, 3, 33, 47)])
 def test_output_matches_input_resolution(tiny_cfg, shape):
     """v1 returned a 14x14 map for a 224x224 input and only accepted exactly 224x224."""
-    model = EDepth(tiny_cfg).eval()
+    model = edepth(tiny_cfg).eval()
     with torch.no_grad():
         out = model(torch.randn(*shape))
     assert out.shape == (shape[0], 1, shape[2], shape[3])
@@ -53,7 +53,7 @@ def test_bad_out_indices_rejected():
 
 def test_unused_blocks_are_dropped_so_every_parameter_gets_a_gradient():
     cfg = ModelConfig(**{**TINY, "out_indices": (0, 1, 2, 3)})
-    model = EDepth(cfg)
+    model = edepth(cfg)
     assert len(model.encoder.net.blocks) == 4
     model(torch.randn(1, 3, 64, 64)).sum().backward()
     missing = [n for n, p in model.named_parameters() if p.requires_grad and p.grad is None]
@@ -62,7 +62,7 @@ def test_unused_blocks_are_dropped_so_every_parameter_gets_a_gradient():
 
 def test_metric_output_is_inside_range_and_not_saturated(tiny_cfg):
     cfg = ModelConfig(**{**TINY, "mode": "metric", "min_depth": 0.5, "max_depth": 20.0})
-    model = EDepth(cfg).eval()
+    model = edepth(cfg).eval()
     with torch.no_grad():
         out = model(torch.randn(2, 3, 64, 64))
     assert out.min() >= 0.5 - 1e-5 and out.max() <= 20.0 + 1e-5
@@ -71,14 +71,14 @@ def test_metric_output_is_inside_range_and_not_saturated(tiny_cfg):
 
 @pytest.mark.parametrize("param", ["log", "linear"])
 def test_metric_gradients_flow(param):
-    model = EDepth(ModelConfig(**{**TINY, "mode": "metric", "depth_param": param}))
+    model = edepth(ModelConfig(**{**TINY, "mode": "metric", "depth_param": param}))
     model(torch.randn(1, 3, 64, 64)).mean().backward()
     assert model.decoder.head3.weight.grad.abs().sum() > 0
     assert model.encoder.net.patch_embed.proj.weight.grad.abs().sum() > 0
 
 
 def test_predict_resizes_and_restores_resolution(tiny_cfg):
-    model = EDepth(tiny_cfg)
+    model = edepth(tiny_cfg)
     x = torch.randn(1, 3, 50, 70)
     out = model.predict(x, input_size=96)
     assert out.shape == (1, 1, 50, 70)
@@ -87,7 +87,7 @@ def test_predict_resizes_and_restores_resolution(tiny_cfg):
 
 
 def test_flip_tta_is_symmetric(tiny_cfg):
-    model = EDepth(tiny_cfg).eval()
+    model = edepth(tiny_cfg).eval()
     x = torch.randn(1, 3, 64, 64)
     a = model.predict(x, flip_tta=True)
     b = model.predict(x.flip(-1), flip_tta=True).flip(-1)
@@ -95,7 +95,7 @@ def test_flip_tta_is_symmetric(tiny_cfg):
 
 
 def test_param_groups_cover_everything_and_exempt_norms(tiny_cfg):
-    model = EDepth(tiny_cfg)
+    model = edepth(tiny_cfg)
     groups = model.param_groups(1e-3, encoder_lr_mult=0.1, weight_decay=0.05)
     ids = [id(p) for g in groups for p in g["params"]]
     assert len(ids) == len(set(ids)) == len(list(model.parameters()))
@@ -106,7 +106,7 @@ def test_param_groups_cover_everything_and_exempt_norms(tiny_cfg):
 
 
 def test_frozen_encoder_gets_no_gradient(tiny_cfg):
-    model = EDepth(tiny_cfg)
+    model = edepth(tiny_cfg)
     model.freeze_encoder(True)
     model(torch.randn(1, 3, 64, 64)).mean().backward()
     assert model.encoder.net.patch_embed.proj.weight.grad is None
@@ -114,11 +114,11 @@ def test_frozen_encoder_gets_no_gradient(tiny_cfg):
 
 
 def test_checkpoint_roundtrip_is_weights_only_and_exact(tiny_cfg, tmp_path):
-    model = EDepth(tiny_cfg).eval()
+    model = edepth(tiny_cfg).eval()
     path = tmp_path / "m.pt"
     model.save(path)
     torch.load(path, weights_only=True)  # must not need arbitrary unpickling
-    loaded = EDepth.from_checkpoint(path).eval()
+    loaded = edepth.from_checkpoint(path).eval()
     x = torch.randn(1, 3, 64, 64)
     with torch.no_grad():
         assert torch.equal(model(x), loaded(x))
@@ -128,11 +128,11 @@ def test_checkpoint_roundtrip_is_weights_only_and_exact(tiny_cfg, tmp_path):
 def test_loading_a_foreign_file_gives_a_clear_error(tmp_path):
     torch.save({"model_state_dict": {}}, tmp_path / "v1.pth")
     with pytest.raises(ValueError, match="not an edepth v2 checkpoint"):
-        EDepth.from_checkpoint(tmp_path / "v1.pth")
+        edepth.from_checkpoint(tmp_path / "v1.pth")
 
 
 def test_input_validation(tiny_cfg):
-    model = EDepth(tiny_cfg)
+    model = edepth(tiny_cfg)
     with pytest.raises(ValueError):
         model(torch.randn(1, 1, 64, 64))
     with pytest.raises(ValueError):
@@ -141,11 +141,11 @@ def test_input_validation(tiny_cfg):
 
 def test_unknown_preset():
     with pytest.raises(ValueError, match="unknown preset"):
-        EDepth.from_preset("xl")
+        edepth.from_preset("xl")
 
 
 def test_presets_have_expected_encoder_dims():
     for name, dim in (("s", 384), ("b", 768), ("l", 1024)):
-        model = EDepth.from_preset(name, pretrained=False)
+        model = edepth.from_preset(name, pretrained=False)
         assert model.encoder.embed_dim == dim and model.patch_size == 14
         del model

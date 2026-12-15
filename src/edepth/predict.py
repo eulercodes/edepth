@@ -16,7 +16,7 @@ import torch
 
 from .data.datasets import read_rgb
 from .data.transforms import normalize_image
-from .models import EDepth
+from .models import edepth
 from .viz import colorize, side_by_side
 
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff")
@@ -33,15 +33,15 @@ def resolve_device(device: str = "auto") -> torch.device:
 class Predictor:
     def __init__(
         self,
-        model: EDepth | str | Path,
+        model: edepth | str | Path,
         device: str = "auto",
         input_size: int | None = 518,
         flip_tta: bool = False,
         fp16: bool = False,
     ) -> None:
         self.device = resolve_device(device)
-        if not isinstance(model, EDepth):
-            model = EDepth.from_checkpoint(model, map_location="cpu")
+        if not isinstance(model, edepth):
+            model = edepth.from_checkpoint(model, map_location="cpu")
         self.model = model.to(self.device).eval()
         self.input_size, self.flip_tta = input_size, flip_tta
         self.fp16 = fp16 and self.device.type == "cuda"

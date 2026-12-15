@@ -21,7 +21,7 @@ ruff check . && ruff format .
   `configs/` and you include the command and commit hash.
 - **Keep it small.** Prefer deleting code to adding options. New datasets: write a file list, not a class.
 - **Cite the literature** for algorithmic choices (docs/LITERATURE.md).
-- Public behaviour changes go in `CHANGELOG.md` under *Unreleased*.
+- Public behaviour changes go in `CHANGELOG.md` under *Unreleased*. Commit style and release steps: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Pull requests
 

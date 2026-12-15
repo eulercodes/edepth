@@ -22,7 +22,7 @@ def _round_up(value: int, multiple: int) -> int:
     return int(math.ceil(value / multiple) * multiple)
 
 
-class EDepth(nn.Module):
+class edepth(nn.Module):
     """Monocular depth estimator.
 
     ``forward`` maps an ImageNet-normalised ``(B, 3, H, W)`` batch of *any* size to a
@@ -55,8 +55,8 @@ class EDepth(nn.Module):
 
     # ------------------------------------------------------------------ build
     @classmethod
-    def from_preset(cls, name: str = "s", **overrides: Any) -> EDepth:
-        """``EDepth.from_preset("b", mode="metric", max_depth=10.0)``."""
+    def from_preset(cls, name: str = "s", **overrides: Any) -> edepth:
+        """``edepth.from_preset("b", mode="metric", max_depth=10.0)``."""
         key = name.lower().removeprefix("edepth-")
         if key not in MODEL_PRESETS:
             raise ValueError(f"unknown preset {name!r}; available: {sorted(MODEL_PRESETS)}")
@@ -192,7 +192,7 @@ class EDepth(nn.Module):
         path: str | os.PathLike,
         map_location: str | torch.device = "cpu",
         **config_overrides: Any,
-    ) -> EDepth:
+    ) -> edepth:
         """Rebuild the model from a ``save()`` file *or* a trainer checkpoint.
 
         The encoder is created with ``pretrained=False`` (its weights come from the checkpoint),
@@ -212,8 +212,8 @@ class EDepth(nn.Module):
         return model
 
 
-def build_model(cfg: ModelConfig) -> EDepth:
-    return EDepth(cfg)
+def build_model(cfg: ModelConfig) -> edepth:
+    return edepth(cfg)
 
 
 def count_parameters(model: nn.Module) -> dict[str, int]:
@@ -222,4 +222,4 @@ def count_parameters(model: nn.Module) -> dict[str, int]:
     return {"total": total, "encoder": enc, "decoder": total - enc}
 
 
-__all__ = ["EDepth", "build_model", "count_parameters", "CHECKPOINT_FORMAT"]
+__all__ = ["edepth", "build_model", "count_parameters", "CHECKPOINT_FORMAT"]

@@ -5,8 +5,8 @@
 | 1.x | 2.0 |
 |---|---|
 | `python run.py <subcommand>` | `edepth train / eval / predict / export / benchmark` |
-| `from models.edepth import edepth` | `from edepth import EDepth` (`EDepth.from_preset("s")`) |
-| `.pth` checkpoints | not loadable: the 1.x model could not produce valid depth maps, and its layers differ. `EDepth.from_checkpoint` raises a clear error. Retrain. |
+| `from models.edepth import edepth` | `from edepth import edepth` (`edepth.from_preset("s")`) |
+| `.pth` checkpoints | not loadable: the 1.x model could not produce valid depth maps, and its layers differ. `edepth.from_checkpoint` raises a clear error. Retrain. |
 | `configs.config.ModelConfig`, `OptimizerConfig`, ... + `config_loader` | `edepth.config` dataclasses + YAML in `configs/` |
 | `logger.setup_logging(__file__)` | standard `logging`; `edepth -v` for debug output |
 | NYU / KITTI / Unreal / ENRICH dataset classes | one `DepthDataset`, `folder` or `filelist` layout ([DATASETS.md](DATASETS.md)) |

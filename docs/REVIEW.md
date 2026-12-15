@@ -22,7 +22,7 @@ Version 2.0 keeps the idea (ViT encoder + DPT decoder) and rebuilds the implemen
 | 4 | Every loss crashed: `apply_mask_safely` returns a `(tensor, count)` tuple which the loss code then used as a tensor. | **(verified)** `TypeError` in `SiLogLoss` and `MAELoss` |
 | 5 | The dataset returned `rgb` / `valid_mask`; the trainer read `image` / `mask`. | **(verified)** |
 | 6 | `training/trainer.py` and `inference/inference.py` call `logging` without importing it. | **(verified)** (4 and 3 uses, 0 imports) |
-| 7 | `EDepth.__init__` reads `config['embed_dim']`, which no config in the repository defines. | read |
+| 7 | `edepth.__init__` reads `config['embed_dim']`, which no config in the repository defines. | read |
 | 8 | The network ended in a sigmoid (output in [0, 1]) while the losses compared it with metric targets in metres, and inference later rescaled to `[min, max]`. Training and inference therefore optimised different quantities. | read |
 
 Any one of 1-3 stops the project from working; together they mean the 1.x code could not have been trained and

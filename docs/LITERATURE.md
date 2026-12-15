@@ -31,7 +31,7 @@ these build on.
 | Multi-scale gradient matching on the aligned residual | MiDaS Eq. 11; Depth Anything L_gm (weight 2.0 relative to L_ssi) | `GradientMatchingLoss`, default `gm: 2.0` |
 | Optional trimmed L1 (ignore worst fraction of pixels) | MiDaS (20 %); Depth Anything pseudo-labels (10 %) | `loss.ssi_trim` |
 | Metric loss: `alpha*sqrt(mean g^2 - lambda mean(g)^2)`, lambda 0.85, alpha 10 | Eigen 2014; BTS (Lee 2019); AdaBins | `SiLogLoss` |
-| Metric depth bounded by a sigmoid over `[min, max]` | BTS / AdaBins / Depth Anything metric head | `EDepth._activate` |
+| Metric depth bounded by a sigmoid over `[min, max]` | BTS / AdaBins / Depth Anything metric head | `edepth._activate` |
 | Log-uniform depth range for the sigmoid | log-depth parameterisations in AdaBins / ZoeDepth bin designs | `depth_param="log"` |
 | Encoder LR = 0.1 x decoder LR | Depth Anything fine-tuning recipe (5e-6 vs 5e-5) | `optim.encoder_lr_mult` |
 | Disparity-space least-squares alignment before metrics | MiDaS / Depth Anything zero-shot protocol | `metrics.relative_to_depth` |

@@ -92,12 +92,12 @@ def main(argv: list[str] | None = None) -> int:
         from .config import load_config
         from .data import build_dataset
         from .evaluate import evaluate
-        from .models import EDepth
+        from .models import edepth
         from .predict import resolve_device
 
         cfg = load_config(args.config, args.overrides)
         device = resolve_device(args.device)
-        model = EDepth.from_checkpoint(args.checkpoint).to(device)
+        model = edepth.from_checkpoint(args.checkpoint).to(device)
         loader = DataLoader(
             build_dataset(cfg.data, "val"),
             batch_size=cfg.data.val_batch_size,
@@ -133,9 +133,9 @@ def main(argv: list[str] | None = None) -> int:
 
     elif args.command == "export":
         from .export import export_onnx
-        from .models import EDepth
+        from .models import edepth
 
-        model = EDepth.from_checkpoint(args.checkpoint)
+        model = edepth.from_checkpoint(args.checkpoint)
         res = export_onnx(
             model,
             args.output,
@@ -148,12 +148,12 @@ def main(argv: list[str] | None = None) -> int:
 
     elif args.command == "benchmark":
         from .bench import benchmark
-        from .models import EDepth
+        from .models import edepth
 
         model = (
-            EDepth.from_checkpoint(args.checkpoint)
+            edepth.from_checkpoint(args.checkpoint)
             if args.checkpoint
-            else EDepth.from_preset(args.preset, pretrained=False)
+            else edepth.from_preset(args.preset, pretrained=False)
         )
         print(
             json.dumps(
