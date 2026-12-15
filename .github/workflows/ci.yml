@@ -9,7 +9,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.11" }
       - run: pip install ruff
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix: { python: ["3.10", "3.11", "3.12"] }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "${{ matrix.python }}", cache: pip }
       - name: Install matching CPU torch + torchvision, then the package
@@ -33,6 +33,6 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t edepth:ci .
       - run: docker run --rm edepth:ci --version
