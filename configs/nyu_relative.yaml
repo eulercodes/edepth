@@ -1,0 +1,16 @@
+# Relative (affine-invariant disparity) fine-tuning on NYUv2-style data.
+# Layout: data/nyu/{train,val}/{rgb,depth}/<stem>.{png|jpg}, depth = uint16 millimetres.
+model: {encoder: vit_small_patch14_dinov2, pretrained: true, features: 64, out_channels: [48, 96, 192, 384], mode: relative}
+data:
+  name: folder
+  root: data/nyu
+  depth_scale: 1000.0
+  min_depth: 0.001
+  max_depth: 10.0
+  train_size: [392, 518]
+  random_scale: [1.0, 1.5]
+  eval_crop: eigen
+  batch_size: 8
+loss: {terms: {ssi: 1.0, gm: 2.0}}
+optim: {lr: 5.0e-5, encoder_lr_mult: 0.1, warmup_steps: 500}
+train: {epochs: 20, precision: bf16, out_dir: runs/nyu_relative, monitor: abs_rel}

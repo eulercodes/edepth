@@ -1,0 +1,18 @@
+# Metric depth on KITTI (Eigen split lists; 16-bit PNG depth = metres * 256).
+# Lists: one "rgb_path depth_path" per line, relative to data.root.
+model: {encoder: vit_small_patch14_dinov2, pretrained: true, features: 64, out_channels: [48, 96, 192, 384], mode: metric, min_depth: 1.0, max_depth: 80.0, depth_param: log}
+data:
+  name: filelist
+  root: data/kitti
+  train_list: data/kitti/eigen_train.txt
+  val_list: data/kitti/eigen_val.txt
+  depth_scale: 256.0
+  min_depth: 1.0e-3
+  max_depth: 80.0
+  train_size: [350, 1204]    # multiples of 14
+  random_scale: [1.0, 1.0]
+  eval_crop: garg
+  batch_size: 4
+loss: {terms: {silog: 1.0}}
+optim: {lr: 5.0e-5, encoder_lr_mult: 0.1, warmup_steps: 1000}
+train: {epochs: 20, precision: bf16, out_dir: runs/kitti_metric}

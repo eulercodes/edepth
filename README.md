@@ -1,0 +1,149 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="edepth - monocular depth estimation" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/eulercodes/edepth/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eulercodes/edepth/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue">
+  <img alt="PyTorch 2.1+" src="https://img.shields.io/badge/PyTorch-2.1%2B-ee4c2c">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
+
+**edepth** estimates depth from a single RGB image. A [DINOv2](https://arxiv.org/abs/2304.07193) vision transformer
+provides the features and a [Dense Prediction Transformer (DPT)](https://arxiv.org/abs/2103.13413) decoder turns them
+into a full-resolution depth map. One codebase trains two kinds of model:
+
+| `mode` | predicts | trained with | evaluated with |
+|---|---|---|---|
+| `relative` | affine-invariant **disparity** (scale and shift unknown) | scale-shift-invariant loss + gradient matching (MiDaS / Depth Anything recipe) | per-image least-squares alignment, then standard depth metrics |
+| `metric` | **depth in metres**, bounded to `[min_depth, max_depth]` | SiLog (Eigen et al.) | as is |
+
+> **Status: version 2.0 is a ground-up rewrite** of the original 1.x prototype (see [docs/REVIEW.md](docs/REVIEW.md) for
+> why). The pipeline is covered by 90+ automated tests on CPU with synthetic data, but **no pretrained edepth weights and
+> no benchmark numbers are published yet** - the tables you would expect here are intentionally absent rather than
+> invented. See [Roadmap](#roadmap).
+
+## Install
+
+```bash
+git clone https://github.com/eulercodes/edepth.git && cd edepth
+pip install -e .            # core
+pip install -e ".[onnx]"    # + ONNX export / verification
+pip install -e ".[dev]"     # + pytest, ruff, mypy
+```
+
+Python 3.10+ and PyTorch 2.1+. Install the PyTorch build that matches your CUDA from
+[pytorch.org](https://pytorch.org/get-started/locally/) first if you need a GPU.
+The DINOv2 weights are downloaded by `timm` from the Hugging Face Hub on first use.
+
+## Quick start
+
+```bash
+# 1. sanity-check the whole pipeline in seconds, on CPU, with a tiny random model
+edepth train -c configs/debug_cpu.yaml data.root=path/to/small/folder/dataset
+
+# 2. fine-tune DINOv2-S on NYUv2-style data (relative depth)
+edepth train -c configs/nyu_relative.yaml data.root=/data/nyu
+
+# 3. predict
+edepth predict --checkpoint runs/nyu_relative/best.pt -i photo.jpg -o outputs --comparison
+
+# 4. evaluate, export, benchmark
+edepth eval   -c configs/nyu_relative.yaml --checkpoint runs/nyu_relative/best.pt
+edepth export --checkpoint runs/nyu_relative/best.pt -o edepth.onnx --size 518 686
+edepth benchmark --preset s --size 518 518 --device cuda
+```
+
+Any config value can be overridden on the command line: `edepth train -c cfg.yaml train.epochs=5 optim.lr=1e-4`.
+Multi-GPU: `torchrun --nproc_per_node=4 -m edepth.cli train -c configs/nyu_metric.yaml`.
+
+### Python
+
+```python
+from edepth import EDepth
+from edepth.predict import Predictor
+
+# build a model (downloads DINOv2 weights on first use)
+model = EDepth.from_preset("s", mode="metric", min_depth=0.1, max_depth=10.0)
+
+# inference from a trained checkpoint; any input resolution
+predictor = Predictor("runs/nyu_metric/best.pt", device="auto", input_size=518)
+depth = predictor.predict("photo.jpg")  # float32 (H, W): metres (metric) or disparity (relative)
+```
+
+## What is in the box
+
+```
+src/edepth/
+  models/      ViT/DINOv2 encoder (timm), DPT decoder (Reassemble + fusion + head), EDepth
+  losses.py    SiLog, scale-shift-invariant, gradient matching, BerHu  (correctly masked)
+  metrics.py   AbsRel, RMSE, delta<1.25^k, SiLog (KITTI definition), eval crops, relative alignment
+  data/        one dataset class: folders or file lists; depth-safe augmentation
+  train.py     AdamW + layer-wise LR, warm-up + cosine, AMP, grad accumulation, DDP, atomic checkpoints, resume
+  evaluate.py  evaluation at native resolution
+  predict.py   images / folders / video, flip-TTA, 16-bit PNG + colour output
+  export.py    ONNX export with an ONNX Runtime parity check
+configs/       NYUv2 relative + metric, KITTI metric, CPU debug
+docs/          architecture, literature, training, datasets, migration from 1.x, review of 1.x
+```
+
+![architecture](docs/assets/architecture.svg)
+
+Highlights, and the reasoning behind each choice, are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+[docs/LITERATURE.md](docs/LITERATURE.md):
+
+- Works at **any input resolution** (multiples of 14 are snapped internally; the output always matches the input size).
+- A real **DPT decoder** with a four-level feature pyramid, not four copies of the same 1/14-resolution map.
+- **Relative and metric** heads with the matching losses and evaluation protocol.
+- Checkpoints load with `torch.load(weights_only=True)` and rebuild the architecture from their own metadata.
+
+## Data
+
+Point `data.root` at either layout (details in [docs/DATASETS.md](docs/DATASETS.md)):
+
+```
+<root>/train/rgb/0001.png   <root>/train/depth/0001.png     # 16-bit PNG, value / depth_scale = metres
+```
+or a text file with one `rgb_path depth_path` pair per line (`data.name: filelist`), the format used by BTS / AdaBins /
+Depth Anything split files.
+
+## Development
+
+```bash
+pip install -e ".[dev,onnx]"
+pytest                 # CPU only, offline, ~1-2 minutes
+ruff check . && ruff format --check .
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+- [ ] Train and publish reference checkpoints + a reproducible NYUv2 / KITTI results table
+- [ ] Gradient checkpointing for the ViT-L variant
+- [ ] Temporal consistency for video
+- [ ] Hugging Face Hub model cards and `from_pretrained`
+
+## Acknowledgements
+
+edepth builds on the ideas of DPT (Ranftl et al.), MiDaS, DINOv2 (Oquab et al.), Depth Anything V1/V2 (Yang et al.),
+and the SiLog / BTS / AdaBins line of metric-depth work - full references in [docs/LITERATURE.md](docs/LITERATURE.md).
+Thanks to everyone who contributed to the 1.x prototype, in particular Hossein Solymanzadeh and Saeed Karimi.
+
+## Citation
+
+If this project helps your work, see [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
+
+```bibtex
+@software{asgharzadeh_edepth_2026,
+  author  = {Asgharzadeh, Ehsan},
+  title   = {edepth: monocular depth estimation with DINOv2 and a Dense Prediction Transformer decoder},
+  year    = {2026},
+  version = {2.0.0},
+  url     = {https://github.com/eulercodes/edepth}
+}
+```
+
+## License
+
+[MIT](LICENSE) - Copyright (c) 2025-2026 Ehsan Asgharzadeh and edepth contributors.

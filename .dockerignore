@@ -1,0 +1,10 @@
+.git
+.github
+runs
+outputs
+data
+checkpoints
+**/__pycache__
+.venv
+tests
+docs

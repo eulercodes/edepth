@@ -1,0 +1,15 @@
+# Metric depth (metres, bounded to [0.1, 10]) on NYUv2-style data.
+model: {encoder: vit_small_patch14_dinov2, pretrained: true, features: 64, out_channels: [48, 96, 192, 384], mode: metric, min_depth: 0.1, max_depth: 10.0, depth_param: log}
+data:
+  name: folder
+  root: data/nyu
+  depth_scale: 1000.0
+  min_depth: 0.1
+  max_depth: 10.0
+  train_size: [392, 518]
+  random_scale: [1.0, 1.0]   # no zoom: rescaling changes the apparent focal length
+  eval_crop: eigen
+  batch_size: 8
+loss: {terms: {silog: 1.0}, silog_lambda: 0.85, silog_alpha: 10.0}
+optim: {lr: 5.0e-5, encoder_lr_mult: 0.1, warmup_steps: 500}
+train: {epochs: 25, precision: bf16, out_dir: runs/nyu_metric, monitor: abs_rel, freeze_encoder_epochs: 1}

@@ -1,0 +1,183 @@
+"""``edepth`` command line interface."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+
+from ._version import __version__
+
+
+def _setup_logging(verbose: bool) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="edepth", description="Monocular depth estimation with a DINOv2 + DPT model."
+    )
+    p.add_argument("--version", action="version", version=f"edepth {__version__}")
+    p.add_argument("-v", "--verbose", action="store_true")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    t = sub.add_parser("train", help="train from a YAML config")
+    t.add_argument("--config", "-c", required=True)
+    t.add_argument("overrides", nargs="*", help="section.key=value overrides, e.g. train.epochs=5")
+
+    e = sub.add_parser("eval", help="evaluate a checkpoint on the validation split")
+    e.add_argument("--config", "-c", required=True, help="YAML with a `data` section")
+    e.add_argument("--checkpoint", required=True)
+    e.add_argument("--device", default="auto")
+    e.add_argument("--input-size", type=int, default=None, help="shorter-side resize before the forward pass")
+    e.add_argument("--max-batches", type=int, default=None)
+    e.add_argument("overrides", nargs="*")
+
+    r = sub.add_parser("predict", help="depth for an image, a folder of images or a video")
+    r.add_argument("--checkpoint", required=True)
+    r.add_argument("--input", "-i", required=True)
+    r.add_argument("--output", "-o", default="outputs")
+    r.add_argument("--device", default="auto")
+    r.add_argument("--input-size", type=int, default=518)
+    r.add_argument("--flip-tta", action="store_true", help="average with the h-flipped prediction")
+    r.add_argument("--fp16", action="store_true")
+    r.add_argument("--cmap", default="turbo")
+    r.add_argument("--no-color", action="store_true")
+    r.add_argument("--no-npy", action="store_true")
+    r.add_argument("--png16", action="store_true", help="also write a 16-bit PNG")
+    r.add_argument("--comparison", action="store_true", help="also write RGB | depth side by side")
+
+    x = sub.add_parser("export", help="export a checkpoint to ONNX (with a parity check)")
+    x.add_argument("--checkpoint", required=True)
+    x.add_argument("--output", "-o", required=True)
+    x.add_argument("--size", type=int, nargs=2, metavar=("H", "W"), default=[518, 518])
+    x.add_argument("--opset", type=int, default=18)
+    x.add_argument("--static-batch", action="store_true")
+    x.add_argument("--no-verify", action="store_true")
+
+    b = sub.add_parser("benchmark", help="measure latency / throughput")
+    src = b.add_mutually_exclusive_group()
+    src.add_argument("--checkpoint")
+    src.add_argument("--preset", default="s", help="random-weight preset: s | b | l")
+    b.add_argument("--size", type=int, nargs=2, metavar=("H", "W"), default=[518, 518])
+    b.add_argument("--batch-size", type=int, default=1)
+    b.add_argument("--device", default="cpu")
+    b.add_argument("--iters", type=int, default=10)
+    b.add_argument("--fp16", action="store_true")
+
+    sub.add_parser("info", help="print the available model presets")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    _setup_logging(args.verbose)
+
+    if args.command == "train":
+        from .config import load_config
+        from .train import train
+
+        cfg = load_config(args.config, args.overrides)
+        result = train(cfg)
+        print(json.dumps({k: v for k, v in result.items() if k != "history"}, indent=2, default=str))
+
+    elif args.command == "eval":
+        from torch.utils.data import DataLoader
+
+        from .config import load_config
+        from .data import build_dataset
+        from .evaluate import evaluate
+        from .models import EDepth
+        from .predict import resolve_device
+
+        cfg = load_config(args.config, args.overrides)
+        device = resolve_device(args.device)
+        model = EDepth.from_checkpoint(args.checkpoint).to(device)
+        loader = DataLoader(
+            build_dataset(cfg.data, "val"),
+            batch_size=cfg.data.val_batch_size,
+            num_workers=cfg.data.num_workers,
+        )
+        metrics = evaluate(
+            model,
+            loader,
+            model.config,
+            cfg.data,
+            device,
+            precision="fp32",
+            max_batches=args.max_batches,
+            input_size=args.input_size,
+        )
+        print(json.dumps(metrics, indent=2))
+
+    elif args.command == "predict":
+        from .predict import Predictor, predict_path
+
+        predictor = Predictor(args.checkpoint, args.device, args.input_size, args.flip_tta, args.fp16)
+        files = predict_path(
+            predictor,
+            args.input,
+            args.output,
+            cmap=args.cmap,
+            save_npy=not args.no_npy,
+            save_png16=args.png16,
+            save_color=not args.no_color,
+            save_comparison=args.comparison,
+        )
+        print(f"wrote {len(files)} file(s) to {args.output}")
+
+    elif args.command == "export":
+        from .export import export_onnx
+        from .models import EDepth
+
+        model = EDepth.from_checkpoint(args.checkpoint)
+        res = export_onnx(
+            model,
+            args.output,
+            *args.size,
+            opset=args.opset,
+            dynamic_batch=not args.static_batch,
+            verify=not args.no_verify,
+        )
+        print(f"exported {args.output}  {json.dumps(res)}")
+
+    elif args.command == "benchmark":
+        from .bench import benchmark
+        from .models import EDepth
+
+        model = (
+            EDepth.from_checkpoint(args.checkpoint)
+            if args.checkpoint
+            else EDepth.from_preset(args.preset, pretrained=False)
+        )
+        print(
+            json.dumps(
+                benchmark(
+                    model,
+                    *args.size,
+                    batch_size=args.batch_size,
+                    device=args.device,
+                    iters=args.iters,
+                    fp16=args.fp16,
+                ),
+                indent=2,
+            )
+        )
+
+    elif args.command == "info":
+        from .config import MODEL_PRESETS
+
+        for name, spec in MODEL_PRESETS.items():
+            print(
+                f"edepth-{name}: encoder={spec['encoder']} features={spec['features']} out_channels={spec['out_channels']}"
+            )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

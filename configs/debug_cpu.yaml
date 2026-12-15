@@ -1,0 +1,6 @@
+# Tiny randomly-initialised model: verifies the whole pipeline on a laptop CPU in seconds.
+model: {encoder: vit_tiny_patch16_224, pretrained: false, features: 32, out_channels: [16, 32, 48, 64], mode: relative}
+data: {name: folder, root: data/toy, depth_scale: 1000.0, max_depth: 10.0, train_size: [64, 80], batch_size: 4, num_workers: 0}
+loss: {terms: {ssi: 1.0, gm: 0.5}}
+optim: {lr: 1.0e-3, encoder_lr_mult: 1.0, warmup_steps: 5}
+train: {epochs: 3, precision: fp32, out_dir: runs/debug}

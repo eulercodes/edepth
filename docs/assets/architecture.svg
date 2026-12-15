@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" font-family="Inter,Segoe UI,system-ui,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">edepth architecture</title>
+<desc id="d">An image goes through a DINOv2 ViT encoder; four tapped layers are reassembled to strides p/4, p/2, p and 2p, fused coarse to fine, and a head upsamples to input resolution.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<rect width="1100" height="430" rx="14" fill="#0f172a"/>
+<g fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#a)">
+<path d="M150 215H190"/><path d="M370 215H410"/>
+<path d="M610 90H650"/><path d="M610 165H650"/><path d="M610 240H650"/><path d="M610 315H650"/>
+<path d="M770 90V70H800"/><path d="M890 215H930"/>
+</g>
+<g font-size="15" fill="#e2e8f0" text-anchor="middle">
+<rect x="30" y="180" width="120" height="70" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="90" y="212">RGB image</text><text x="90" y="232" fill="#94a3b8" font-size="12">any H×W</text>
+<rect x="190" y="150" width="180" height="130" rx="10" fill="#1e293b" stroke="#a78bfa"/><text x="280" y="185" font-weight="700">DINOv2 ViT</text><text x="280" y="207" fill="#94a3b8" font-size="12">patch 14, dynamic pos-embed</text><text x="280" y="232" fill="#94a3b8" font-size="12">taps 4 blocks + [CLS]</text>
+<rect x="410" y="60" width="200" height="60" rx="10" fill="#1e293b" stroke="#475569"/><text x="510" y="88">layer 1 → ×4 up</text><text x="510" y="106" fill="#94a3b8" font-size="12">stride p/4</text>
+<rect x="410" y="135" width="200" height="60" rx="10" fill="#1e293b" stroke="#475569"/><text x="510" y="163">layer 2 → ×2 up</text><text x="510" y="181" fill="#94a3b8" font-size="12">stride p/2</text>
+<rect x="410" y="210" width="200" height="60" rx="10" fill="#1e293b" stroke="#475569"/><text x="510" y="238">layer 3 → ×1</text><text x="510" y="256" fill="#94a3b8" font-size="12">stride p</text>
+<rect x="410" y="285" width="200" height="60" rx="10" fill="#1e293b" stroke="#475569"/><text x="510" y="313">layer 4 → ×½ down</text><text x="510" y="331" fill="#94a3b8" font-size="12">stride 2p</text>
+<text x="510" y="42" fill="#7dd3fc" font-weight="700">Reassemble (readout + resample)</text>
+<rect x="650" y="60" width="240" height="300" rx="10" fill="#1e293b" stroke="#f472b6"/><text x="770" y="95" font-weight="700">RefineNet fusion</text>
+<text x="770" y="125" fill="#94a3b8" font-size="12">coarse → fine, 2× up each stage</text>
+<text x="770" y="190" fill="#94a3b8" font-size="12">residual conv units + skips</text>
+<text x="770" y="215" fill="#94a3b8" font-size="12">explicit size → odd grids align</text>
+<rect x="930" y="170" width="140" height="90" rx="10" fill="#1e293b" stroke="#34d399"/><text x="1000" y="200" font-weight="700">Head</text><text x="1000" y="222" fill="#94a3b8" font-size="12">resize to H×W</text><text x="1000" y="240" fill="#94a3b8" font-size="12">conv · ReLU · conv</text>
+<text x="1000" y="290" fill="#e2e8f0">relative: ReLU → disparity</text>
+<text x="1000" y="312" fill="#e2e8f0">metric: sigmoid → [min, max] m</text>
+</g></svg>
