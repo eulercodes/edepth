@@ -13,10 +13,10 @@ htmlcov/
 .ipynb_checkpoints/
 
 # experiments and data - never commit
-runs/
-outputs/
-checkpoints/
-data/
+/runs/
+/outputs/
+/checkpoints/
+/data/
 *.pt
 *.pth
 *.onnx
