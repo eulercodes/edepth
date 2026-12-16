@@ -188,6 +188,15 @@ class edepth(nn.Module):
         torch.save(self.export_state(), path)
 
     @classmethod
+    def from_pretrained(
+        cls, ref: str | os.PathLike, map_location: str | torch.device = "cpu", **config_overrides: Any
+    ) -> edepth:
+        """Load from a file path, a model-zoo name or an ``owner/repo[:file]`` Hugging Face reference."""
+        from ..zoo import load_model
+
+        return load_model(ref, map_location=map_location, **config_overrides)
+
+    @classmethod
     def from_checkpoint(
         cls,
         path: str | os.PathLike,

@@ -17,6 +17,7 @@ import torch
 from .data.datasets import read_rgb
 from .data.transforms import normalize_image
 from .models import edepth
+from .temporal import TemporalSmoother
 from .viz import colorize, side_by_side
 
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff")
@@ -41,7 +42,7 @@ class Predictor:
     ) -> None:
         self.device = resolve_device(device)
         if not isinstance(model, edepth):
-            model = edepth.from_checkpoint(model, map_location="cpu")
+            model = edepth.from_pretrained(model, map_location="cpu")
         self.model = model.to(self.device).eval()
         self.input_size, self.flip_tta = input_size, flip_tta
         self.fp16 = fp16 and self.device.type == "cuda"
@@ -120,14 +121,22 @@ def predict_path(
     predictor: Predictor,
     source: str | Path,
     out_dir: str | Path,
+    smooth: float = 0.0,
     **save_kwargs,
 ) -> list[Path]:
-    """Run on an image, a folder of images or a video; returns the main output files."""
+    """Run on an image, a folder of images or a video; returns the main output files.
+
+    ``smooth`` (video only) is the temporal-smoothing weight, see :func:`predict_video`.
+    """
     source, out_dir = Path(source), Path(out_dir)
     if source.suffix.lower() in VIDEO_SUFFIXES:
         return [
             predict_video(
-                predictor, source, out_dir / f"{source.stem}_depth.mp4", cmap=save_kwargs.get("cmap", "turbo")
+                predictor,
+                source,
+                out_dir / f"{source.stem}_depth.mp4",
+                cmap=save_kwargs.get("cmap", "turbo"),
+                smooth=smooth,
             )
         ]
     if not source.exists():
@@ -144,9 +153,17 @@ def predict_path(
     return outputs
 
 
-def predict_video(predictor: Predictor, src: Path, dst: Path, cmap: str = "turbo") -> Path:
-    """Per-frame prediction.  There is no temporal model: expect flicker in relative mode because
-    scale and shift are re-estimated for every frame."""
+def predict_video(
+    predictor: Predictor, src: Path, dst: Path, cmap: str = "turbo", smooth: float = 0.0
+) -> Path:
+    """Per-frame prediction, optionally smoothed over time.
+
+    There is no temporal model: with ``smooth=0`` expect flicker in relative mode because scale and
+    shift are re-estimated for every frame.  ``smooth`` in ``(0, 1)`` is the weight of the previous
+    frame in :class:`~edepth.temporal.TemporalSmoother` (0.8 is a good start).  Colours are mapped
+    with a per-frame range, so also pass ``smooth`` for metric models if the colours pulse.
+    """
+    smoother = TemporalSmoother(predictor.mode, smooth) if smooth > 0 else None
     cap = cv2.VideoCapture(str(src))
     if not cap.isOpened():
         raise FileNotFoundError(f"cannot open video {src}")
@@ -161,6 +178,8 @@ def predict_video(predictor: Predictor, src: Path, dst: Path, cmap: str = "turbo
                 break
             rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
             pred = predictor.predict(rgb)
+            if smoother is not None:
+                pred = smoother.update(pred, rgb)
             shown = -pred if predictor.mode == "metric" else pred
             both = side_by_side(rgb, colorize(shown, cmap=cmap))
             writer.write(cv2.cvtColor(both, cv2.COLOR_RGB2BGR))

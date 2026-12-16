@@ -5,6 +5,22 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-16
+
+### Added
+- `edepth.from_pretrained(ref)`: load from a file, a model-zoo name or a Hugging Face `owner/repo[:file]`; every
+  `--checkpoint` option of the CLI accepts the same references. Loading stays `weights_only=True`; zoo entries are
+  sha256-verified. `MODEL_ZOO` ships empty (no model has been published).
+- `edepth hub-prepare`: package a checkpoint as `model.pt` + `config.json` + a model card that says "Not evaluated"
+  unless metrics are supplied.
+- `edepth predict --smooth W` and `edepth.temporal.TemporalSmoother`: temporal smoothing for video (least-squares
+  scale/shift alignment to the previous output for relative models, scene-cut reset).
+- `docs/HUB.md`.
+- `huggingface_hub` is now an explicit dependency (it was already pulled in by `timm`).
+
+### Changed
+- `edepth info` also lists published models.
+
 ## [2.2.0] - 2026-12-16
 
 ### Added

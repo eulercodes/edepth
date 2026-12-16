@@ -52,6 +52,12 @@ def _build_parser() -> argparse.ArgumentParser:
     r.add_argument("--no-npy", action="store_true")
     r.add_argument("--png16", action="store_true", help="also write a 16-bit PNG")
     r.add_argument("--comparison", action="store_true", help="also write RGB | depth side by side")
+    r.add_argument(
+        "--smooth",
+        type=float,
+        default=0.0,
+        help="video only: temporal smoothing weight in [0, 1), e.g. 0.8 (0 = off)",
+    )
 
     x = sub.add_parser("export", help="export a checkpoint to ONNX (with a parity check)")
     x.add_argument("--checkpoint", required=True)
@@ -87,7 +93,19 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--sizes", type=int, nargs="+", default=[224, 308, 518], help="with --grid (square sizes)")
     b.add_argument("--markdown", type=Path, help="with --grid: also write the table to this file")
 
-    sub.add_parser("info", help="print the available model presets")
+    h = sub.add_parser(
+        "hub-prepare", help="package a checkpoint (weights, config, model card) for the Hugging Face Hub"
+    )
+    h.add_argument("--checkpoint", required=True)
+    h.add_argument("--output", "-o", required=True, type=Path)
+    h.add_argument("--name", required=True, help="e.g. edepth-s-metric-indoor")
+    h.add_argument("--dataset", default="not specified")
+    h.add_argument(
+        "--metrics", type=Path, help="JSON file written from `edepth eval` output; omit if not evaluated"
+    )
+    h.add_argument("--repo", help="Hub id used in the usage snippet, e.g. eulercodes/edepth-s")
+
+    sub.add_parser("info", help="print the available model presets and published models")
     return p
 
 
@@ -114,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
 
         cfg = load_config(args.config, args.overrides)
         device = resolve_device(args.device)
-        model = edepth.from_checkpoint(args.checkpoint).to(device)
+        model = edepth.from_pretrained(args.checkpoint).to(device)
         loader = DataLoader(
             build_dataset(cfg.data, "val"),
             batch_size=cfg.data.val_batch_size,
@@ -145,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
             save_png16=args.png16,
             save_color=not args.no_color,
             save_comparison=args.comparison,
+            smooth=args.smooth,
         )
         print(f"wrote {len(files)} file(s) to {args.output}")
 
@@ -152,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         from .export import export_onnx
         from .models import edepth
 
-        model = edepth.from_checkpoint(args.checkpoint)
+        model = edepth.from_pretrained(args.checkpoint)
         height, width = args.size
         res = export_onnx(
             model,
@@ -181,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         model = (
-            edepth.from_checkpoint(args.checkpoint)
+            edepth.from_pretrained(args.checkpoint)
             if args.checkpoint
             else edepth.from_preset(args.preset, pretrained=False)
         )
@@ -200,13 +219,26 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
 
+    elif args.command == "hub-prepare":
+        from .zoo import prepare_hub_folder
+
+        hub_metrics = json.loads(args.metrics.read_text(encoding="utf-8")) if args.metrics else None
+        out = prepare_hub_folder(
+            args.checkpoint, args.output, args.name, args.dataset, hub_metrics, repo_hint=args.repo
+        )
+        print(
+            f"wrote {out}/ (model.pt, config.json, README.md). Upload: huggingface-cli upload {args.repo or 'OWNER/REPO'} {out} ."
+        )
+
     elif args.command == "info":
         from .config import MODEL_PRESETS
+        from .zoo import MODEL_ZOO
 
         for name, spec in MODEL_PRESETS.items():
             print(
                 f"edepth-{name}: encoder={spec['encoder']} features={spec['features']} out_channels={spec['out_channels']}"
             )
+        print("published models: " + (", ".join(sorted(MODEL_ZOO)) or "none yet"))
     return 0
 
 

@@ -84,7 +84,7 @@ src/edepth/
   predict.py   images / folders / video, flip-TTA, 16-bit PNG + colour output
   export.py    ONNX export with an ONNX Runtime parity check
 configs/       NYUv2 relative + metric, KITTI metric, CPU debug
-docs/          architecture, literature, training, datasets, benchmarks, edge deployment, migration, review of 1.x
+docs/          architecture, literature, training, datasets, benchmarks, edge deployment, model hub, migration, review of 1.x
 ```
 
 ![architecture](docs/assets/architecture.svg)
@@ -136,8 +136,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY
 - [ ] Train and publish reference checkpoints + a reproducible NYUv2 / KITTI results table
 - [ ] Gradient checkpointing for the ViT-L variant
 - [x] fp16 / int8 ONNX export with a parity check
-- [ ] Temporal consistency for video
-- [ ] Hugging Face Hub model cards and `from_pretrained`
+- [x] `from_pretrained`, Hub model cards (`edepth hub-prepare`) - the zoo itself is empty until a model is trained
+- [x] Temporal smoothing for video (`--smooth`, post-process only)
+- [ ] A real temporal model for video
 
 ## Acknowledgements
 
@@ -154,7 +155,7 @@ If this project helps your work, see [CITATION.cff](CITATION.cff) (GitHub's "Cit
   author  = {Asgharzadeh, Ehsan},
   title   = {edepth: monocular depth estimation with DINOv2 and a Dense Prediction Transformer decoder},
   year    = {2026},
-  version = {2.0.0},
+  version = {2.3.0},
   url     = {https://github.com/eulercodes/edepth}
 }
 ```

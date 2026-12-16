@@ -206,3 +206,49 @@ def test_cli_export_int8_dynamic(tmp_path, tiny_cfg):
         ]
     )
     assert rc == 0 and out.exists()
+
+
+@pytest.mark.parametrize("smooth", [0.0, 0.8])
+def test_predict_video_runs_with_and_without_smoothing(tmp_path, tiny_cfg, smooth):
+    from edepth.predict import predict_path
+
+    src = tmp_path / "clip.mp4"
+    writer = cv2.VideoWriter(str(src), cv2.VideoWriter_fourcc(*"mp4v"), 10.0, (64, 48))
+    rng = np.random.default_rng(0)
+    for _ in range(6):
+        writer.write((rng.random((48, 64, 3)) * 255).astype(np.uint8))
+    writer.release()
+    ckpt = tmp_path / "m.pt"
+    edepth(tiny_cfg).save(ckpt)
+
+    outs = predict_path(Predictor(ckpt, device="cpu", input_size=64), src, tmp_path / "out", smooth=smooth)
+    assert len(outs) == 1 and outs[0].exists() and outs[0].stat().st_size > 0
+    cap = cv2.VideoCapture(str(outs[0]))
+    assert int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) == 6
+    assert int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) == 128  # RGB | depth side by side
+    cap.release()
+
+
+def test_cli_predict_accepts_smooth_flag(tmp_path, tiny_cfg):
+    ckpt = tmp_path / "m.pt"
+    edepth(tiny_cfg).save(ckpt)
+    img = tmp_path / "a.png"
+    cv2.imwrite(str(img), np.zeros((32, 32, 3), np.uint8))
+    rc = main(
+        [
+            "predict",
+            "--checkpoint",
+            str(ckpt),
+            "-i",
+            str(img),
+            "-o",
+            str(tmp_path / "o"),
+            "--input-size",
+            "32",
+            "--smooth",
+            "0.5",
+            "--device",
+            "cpu",
+        ]
+    )
+    assert rc == 0  # images ignore --smooth
