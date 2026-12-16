@@ -144,7 +144,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY
 
 edepth builds on the ideas of DPT (Ranftl et al.), MiDaS, DINOv2 (Oquab et al.), Depth Anything V1/V2 (Yang et al.),
 and the SiLog / BTS / AdaBins line of metric-depth work - full references in [docs/LITERATURE.md](docs/LITERATURE.md).
-Thanks to everyone who contributed to the 1.x prototype, in particular Hossein Solymanzadeh and Saeed Karimi.
+Thanks to everyone who contributed to the 1.x prototype, in particular [Hossein Solymanzadeh](https://github.com/Hosseinsolymanzadeh) and [Saeed Karimi](https://github.com/eesaeedkarimi).
 
 ## Citation
 
