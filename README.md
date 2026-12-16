@@ -84,7 +84,7 @@ src/edepth/
   predict.py   images / folders / video, flip-TTA, 16-bit PNG + colour output
   export.py    ONNX export with an ONNX Runtime parity check
 configs/       NYUv2 relative + metric, KITTI metric, CPU debug
-docs/          architecture, literature, training, datasets, migration from 1.x, review of 1.x
+docs/          architecture, literature, training, datasets, benchmarks, edge deployment, migration, review of 1.x
 ```
 
 ![architecture](docs/assets/architecture.svg)
@@ -108,7 +108,8 @@ Cost per model (random weights, 2-thread CPU container, fp32, batch 1; full tabl
 | edepth-b | 101.9 M | 63 GFLOPs, 257 ms | 123 GFLOPs, 474 ms | 394 GFLOPs, 1461 ms |
 | edepth-l | 342.5 M | 221 GFLOPs, 832 ms | 427 GFLOPs, 1504 ms | 1327 GFLOPs, 4800 ms |
 
-Reproduce with `edepth benchmark --grid`.
+Reproduce with `edepth benchmark --grid`. Smaller files for edge devices: `edepth export --precision
+fp16 | int8-dynamic | int8-static` (sizes, caveats and what is unmeasured: [docs/EDGE.md](docs/EDGE.md)).
 
 ## Data
 
@@ -134,6 +135,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY
 
 - [ ] Train and publish reference checkpoints + a reproducible NYUv2 / KITTI results table
 - [ ] Gradient checkpointing for the ViT-L variant
+- [x] fp16 / int8 ONNX export with a parity check
 - [ ] Temporal consistency for video
 - [ ] Hugging Face Hub model cards and `from_pretrained`
 

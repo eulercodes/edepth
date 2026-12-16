@@ -60,6 +60,14 @@ def _build_parser() -> argparse.ArgumentParser:
     x.add_argument("--opset", type=int, default=18)
     x.add_argument("--static-batch", action="store_true")
     x.add_argument("--no-verify", action="store_true")
+    x.add_argument(
+        "--precision",
+        choices=["fp32", "fp16", "int8-dynamic", "int8-static"],
+        default="fp32",
+        help="post-training conversion of the exported file (default: fp32)",
+    )
+    x.add_argument("--calibration-dir", type=Path, help="folder of images, required for int8-static")
+    x.add_argument("--calibration-samples", type=int, default=32)
 
     b = sub.add_parser("benchmark", help="measure latency / throughput")
     src = b.add_mutually_exclusive_group()
@@ -154,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
             opset=args.opset,
             dynamic_batch=not args.static_batch,
             verify=not args.no_verify,
+            precision=args.precision,
+            calibration_dir=args.calibration_dir,
+            calibration_samples=args.calibration_samples,
         )
         print(f"exported {args.output}  {json.dumps(res)}")
 

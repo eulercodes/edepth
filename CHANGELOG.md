@@ -5,6 +5,18 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-16
+
+### Added
+- `edepth export --precision {fp32,fp16,int8-dynamic,int8-static}` (+ `--calibration-dir`, `--calibration-samples`):
+  post-training conversion of the exported ONNX file with onnxruntime's tools.
+- Parity gate for converted files: mean relative error and (for non-constant outputs) correlation against PyTorch.
+- `edepth.quantize` module; `export_onnx(..., precision=..., calibration_dir=...)`.
+- `docs/EDGE.md`: deployment guide with measured size and CPU latency per precision, and what was not measured.
+
+### Changed
+- `export_onnx` now also returns `size_mb` and the comparison metrics (`mean_rel_err`, `correlation`, `spread`).
+
 ## [2.1.0] - 2026-12-16
 
 ### Added

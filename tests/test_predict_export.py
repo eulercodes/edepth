@@ -119,3 +119,90 @@ def test_flops_and_grid_benchmark(tiny_cfg, tmp_path):
     rows = benchmark_grid(("s",), (28,), iters=1, warmup=0)
     assert rows[0]["model"] == "edepth-s" and rows[0]["size"] == 28
     assert "| edepth-s |" in grid_to_markdown(rows, "test-hw")
+
+
+@pytest.fixture
+def varied_model(tiny_cfg):
+    m = edepth(tiny_cfg)
+    torch.nn.init.normal_(m.decoder.head3.weight, std=0.3)  # untrained models output ~constant maps
+    torch.nn.init.constant_(m.decoder.head3.bias, 2.0)
+    return m.eval()
+
+
+@pytest.fixture
+def calib_dir(tmp_path):
+    d = tmp_path / "calib"
+    d.mkdir()
+    rng = np.random.default_rng(0)
+    for i in range(4):
+        cv2.imwrite(str(d / f"{i}.png"), (rng.random((80, 96, 3)) * 255).astype(np.uint8))
+    return d
+
+
+@pytest.mark.parametrize(
+    "precision,max_size_ratio", [("fp16", 0.65), ("int8-dynamic", 0.5), ("int8-static", 0.5)]
+)
+def test_reduced_precision_exports(varied_model, tmp_path, calib_dir, precision, max_size_ratio):
+    pytest.importorskip("onnxruntime")
+    fp32 = export_onnx(varied_model, tmp_path / "fp32.onnx", 64, 96)
+    res = export_onnx(
+        varied_model,
+        tmp_path / f"{precision}.onnx",
+        64,
+        96,
+        precision=precision,
+        calibration_dir=calib_dir,
+        calibration_samples=4,
+    )
+    assert res["size_mb"] < max_size_ratio * fp32["size_mb"]
+    assert res["mean_rel_err"] < 0.05
+    assert not list(tmp_path.glob("*.tmp.onnx"))  # intermediate fp32 file cleaned up
+    import onnxruntime as ort
+
+    sess = ort.InferenceSession(str(tmp_path / f"{precision}.onnx"), providers=["CPUExecutionProvider"])
+    assert sess.run(None, {"image": np.random.randn(2, 3, 64, 96).astype(np.float32)})[0].shape == (
+        2,
+        1,
+        64,
+        96,
+    )
+
+
+def test_precision_argument_validation(tiny_cfg, tmp_path):
+    with pytest.raises(ValueError, match="precision"):
+        export_onnx(edepth(tiny_cfg), tmp_path / "x.onnx", 64, 64, precision="int4")
+    with pytest.raises(ValueError, match="calibration_dir"):
+        export_onnx(edepth(tiny_cfg), tmp_path / "x.onnx", 64, 64, precision="int8-static")
+
+
+def test_parity_gate_rejects_bad_conversion():
+    from edepth.quantize import compare_outputs
+
+    ref = np.linspace(1, 3, 1000, dtype=np.float32)
+    good = compare_outputs(ref, ref + 1e-4)
+    bad = compare_outputs(ref, ref[::-1].copy())
+    assert good["correlation"] > 0.999 and good["mean_rel_err"] < 1e-3
+    assert bad["correlation"] < 0
+    assert bad["spread"] > 0.05
+
+
+def test_cli_export_int8_dynamic(tmp_path, tiny_cfg):
+    pytest.importorskip("onnxruntime")
+    ckpt = tmp_path / "m.pt"
+    edepth(tiny_cfg).save(ckpt)
+    out = tmp_path / "m.int8.onnx"
+    rc = main(
+        [
+            "export",
+            "--checkpoint",
+            str(ckpt),
+            "-o",
+            str(out),
+            "--size",
+            "64",
+            "64",
+            "--precision",
+            "int8-dynamic",
+        ]
+    )
+    assert rc == 0 and out.exists()
