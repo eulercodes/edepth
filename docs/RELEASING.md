@@ -37,3 +37,27 @@ and never becomes Latest. To release a pre-release, put the base version in `_ve
 
 If the workflow fails, fix the problem, delete the tag (`git push --delete origin v2.0.1 && git tag -d v2.0.1`),
 and tag again.
+
+## Publishing to PyPI (one-time setup)
+
+The release workflow can publish to PyPI with *trusted publishing* (OpenID Connect), so no API token is stored in
+GitHub. It is **off until you set it up**; the GitHub Release works without it.
+
+1. On pypi.org, create an account and open *Your projects > Publishing > Add a new pending publisher*:
+   project name `edepth`, owner `eulercodes`, repository `edepth`, workflow `release.yml`, environment `pypi`.
+   (When this was written the name `edepth` was unclaimed; check again before relying on it.)
+2. On GitHub, create an environment named `pypi` (Settings > Environments). Adding yourself as a required reviewer
+   gives you a manual approval step before every upload.
+3. Set the repository variable `PUBLISH_TO_PYPI` to `true` (Settings > Secrets and variables > Actions > Variables).
+4. Push a stable tag as usual. The `pypi` job runs after the GitHub Release job succeeds, using the same built files.
+
+Rules baked into the workflow:
+
+- Pre-release tags (`v2.1.0-rc1`) are **never** uploaded: their wheel would carry the plain `2.1.0` version and claim the
+  final release's number on PyPI.
+- PyPI refuses to re-upload a version, so a failed or wrong release is fixed by releasing the next patch version, not by
+  re-tagging.
+- The README is the PyPI page, so it uses absolute URLs (`tests/test_readme_links.py` enforces this).
+- CI's `package` job builds the wheel, runs `twine check --strict` and installs it in a clean virtualenv on every push.
+
+Until the first upload, do not put `pip install edepth` in the README or add a PyPI badge.

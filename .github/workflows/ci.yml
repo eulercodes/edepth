@@ -30,6 +30,23 @@ jobs:
           pip install -e ".[dev,onnx]"
       - run: pytest --cov --cov-report=term-missing
 
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.11" }
+      - name: Build, check the metadata, install the wheel in a clean venv
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          /tmp/venv/bin/pip install dist/*.whl
+          /tmp/venv/bin/edepth --version
+          /tmp/venv/bin/edepth info
+
   typecheck:
     runs-on: ubuntu-latest
     steps:

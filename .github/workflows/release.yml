@@ -13,6 +13,8 @@ concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -53,3 +55,22 @@ jobs:
             --title "edepth ${GITHUB_REF_NAME#v}" \
             --notes-file release_notes.md \
             --verify-tag $FLAGS
+
+      - name: Keep the built files for the PyPI job
+        uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist/, if-no-files-found: error }
+
+  # Publishes to PyPI with "trusted publishing" (OpenID Connect): no API token is stored anywhere.
+  # Off until you (1) add this workflow as a trusted publisher on pypi.org and (2) set the repository
+  # variable PUBLISH_TO_PYPI=true. Pre-release tags are never published: their wheel would carry the
+  # plain X.Y.Z version, which would claim the final release's number on PyPI. See docs/RELEASING.md.
+  pypi:
+    needs: release
+    if: vars.PUBLISH_TO_PYPI == 'true' && needs.release.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    environment: { name: pypi, url: "https://pypi.org/project/edepth/" }
+    permissions: { id-token: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist/ }
+      - uses: pypa/gh-action-pypi-publish@release/v1

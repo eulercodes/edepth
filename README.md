@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="edepth - monocular depth estimation" width="100%">
+  <img src="https://raw.githubusercontent.com/eulercodes/edepth/main/docs/assets/banner.png" alt="edepth - monocular depth estimation" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/eulercodes/edepth/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eulercodes/edepth/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue">
   <img alt="PyTorch 2.1+" src="https://img.shields.io/badge/PyTorch-2.1%2B-ee4c2c">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://github.com/eulercodes/edepth/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
 **edepth** estimates depth from a single RGB image. A [DINOv2](https://arxiv.org/abs/2304.07193) vision transformer
@@ -18,7 +18,7 @@ into a full-resolution depth map. One codebase trains two kinds of model:
 | `relative` | affine-invariant **disparity** (scale and shift unknown) | scale-shift-invariant loss + gradient matching (MiDaS / Depth Anything recipe) | per-image least-squares alignment, then standard depth metrics |
 | `metric` | **depth in metres**, bounded to `[min_depth, max_depth]` | SiLog (Eigen et al.) | as is |
 
-> **Status: edepth 2 is a ground-up rewrite** of the original 1.x prototype (see [docs/REVIEW.md](docs/REVIEW.md) for
+> **Status: edepth 2 is a ground-up rewrite** of the original 1.x prototype (see [docs/REVIEW.md](https://github.com/eulercodes/edepth/blob/main/docs/REVIEW.md) for
 > why). The pipeline is covered by 100+ automated tests on CPU with synthetic data, but **no pretrained edepth weights and
 > no accuracy numbers are published yet** - the tables you would expect here are intentionally absent rather than
 > invented. Only size and speed are measured (see below). See [Roadmap](#roadmap).
@@ -87,10 +87,10 @@ configs/       NYUv2 relative + metric, KITTI metric, CPU debug
 docs/          architecture, literature, training, datasets, benchmarks, edge deployment, model hub, migration, review of 1.x
 ```
 
-![architecture](docs/assets/architecture.svg)
+![architecture](https://raw.githubusercontent.com/eulercodes/edepth/main/docs/assets/architecture.svg)
 
-Highlights, and the reasoning behind each choice, are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
-[docs/LITERATURE.md](docs/LITERATURE.md):
+Highlights, and the reasoning behind each choice, are in [docs/ARCHITECTURE.md](https://github.com/eulercodes/edepth/blob/main/docs/ARCHITECTURE.md) and
+[docs/LITERATURE.md](https://github.com/eulercodes/edepth/blob/main/docs/LITERATURE.md):
 
 - Works at **any input resolution** (multiples of 14 are snapped internally; the output always matches the input size).
 - A real **DPT decoder** with a four-level feature pyramid, not four copies of the same 1/14-resolution map.
@@ -100,7 +100,7 @@ Highlights, and the reasoning behind each choice, are in [docs/ARCHITECTURE.md](
 ## Speed and size
 
 Cost per model (random weights, 2-thread CPU container, fp32, batch 1; full table in
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md)). These are **not** accuracy numbers:
+[docs/BENCHMARKS.md](https://github.com/eulercodes/edepth/blob/main/docs/BENCHMARKS.md)). These are **not** accuracy numbers:
 
 | model | params | 224 px | 308 px | 518 px |
 |---|---:|---:|---:|---:|
@@ -109,11 +109,11 @@ Cost per model (random weights, 2-thread CPU container, fp32, batch 1; full tabl
 | edepth-l | 342.5 M | 221 GFLOPs, 832 ms | 427 GFLOPs, 1504 ms | 1327 GFLOPs, 4800 ms |
 
 Reproduce with `edepth benchmark --grid`. Smaller files for edge devices: `edepth export --precision
-fp16 | int8-dynamic | int8-static` (sizes, caveats and what is unmeasured: [docs/EDGE.md](docs/EDGE.md)).
+fp16 | int8-dynamic | int8-static` (sizes, caveats and what is unmeasured: [docs/EDGE.md](https://github.com/eulercodes/edepth/blob/main/docs/EDGE.md)).
 
 ## Data
 
-Point `data.root` at either layout (details in [docs/DATASETS.md](docs/DATASETS.md)):
+Point `data.root` at either layout (details in [docs/DATASETS.md](https://github.com/eulercodes/edepth/blob/main/docs/DATASETS.md)):
 
 ```
 <root>/train/rgb/0001.png   <root>/train/depth/0001.png     # 16-bit PNG, value / depth_scale = metres
@@ -129,7 +129,7 @@ pytest                 # CPU only, offline, ~1-2 minutes
 ruff check . && ruff format --check .
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/eulercodes/edepth/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/eulercodes/edepth/blob/main/SECURITY.md).
 
 ## Roadmap
 
@@ -143,23 +143,23 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY
 ## Acknowledgements
 
 edepth builds on the ideas of DPT (Ranftl et al.), MiDaS, DINOv2 (Oquab et al.), Depth Anything V1/V2 (Yang et al.),
-and the SiLog / BTS / AdaBins line of metric-depth work - full references in [docs/LITERATURE.md](docs/LITERATURE.md).
+and the SiLog / BTS / AdaBins line of metric-depth work - full references in [docs/LITERATURE.md](https://github.com/eulercodes/edepth/blob/main/docs/LITERATURE.md).
 Thanks to everyone who contributed to the 1.x prototype, in particular [Hossein Solymanzadeh](https://github.com/Hosseinsolymanzadeh) and [Saeed Karimi](https://github.com/eesaeedkarimi).
 
 ## Citation
 
-If this project helps your work, see [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
+If this project helps your work, see [CITATION.cff](https://github.com/eulercodes/edepth/blob/main/CITATION.cff) (GitHub's "Cite this repository" button).
 
 ```bibtex
 @software{asgharzadeh_edepth_2026,
   author  = {Asgharzadeh, Ehsan},
   title   = {edepth: monocular depth estimation with DINOv2 and a Dense Prediction Transformer decoder},
   year    = {2026},
-  version = {2.3.1},
+  version = {2.4.0},
   url     = {https://github.com/eulercodes/edepth}
 }
 ```
 
 ## License
 
-[MIT](LICENSE) - Copyright (c) 2025-2026 Ehsan Asgharzadeh and edepth contributors.
+[MIT](https://github.com/eulercodes/edepth/blob/main/LICENSE) - Copyright (c) 2025-2026 Ehsan Asgharzadeh and edepth contributors.

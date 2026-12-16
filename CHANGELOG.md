@@ -5,6 +5,18 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-16
+
+### Added
+- PyPI publishing job in the release workflow using trusted publishing (no stored token). Disabled until
+  `PUBLISH_TO_PYPI=true` is set; never publishes pre-release tags.
+- CI `package` job: build, `twine check --strict`, install the wheel in a clean virtualenv.
+- `tests/test_readme_links.py`: the README must use absolute URLs, because it is the PyPI long description.
+- Setup guide for PyPI in `docs/RELEASING.md`.
+
+### Changed
+- README links and images are absolute (GitHub URLs) so the page renders on PyPI.
+
 ## [2.3.1] - 2026-12-16
 
 ### Fixed
