@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import sys
+from pathlib import Path
 
 from ._version import __version__
 
@@ -69,6 +70,14 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--device", default="cpu")
     b.add_argument("--iters", type=int, default=10)
     b.add_argument("--fp16", action="store_true")
+    b.add_argument(
+        "--grid",
+        action="store_true",
+        help="benchmark every preset at several input sizes and print a Markdown table",
+    )
+    b.add_argument("--presets", nargs="+", default=["s", "b", "l"], help="with --grid")
+    b.add_argument("--sizes", type=int, nargs="+", default=[224, 308, 518], help="with --grid (square sizes)")
+    b.add_argument("--markdown", type=Path, help="with --grid: also write the table to this file")
 
     sub.add_parser("info", help="print the available model presets")
     return p
@@ -149,8 +158,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"exported {args.output}  {json.dumps(res)}")
 
     elif args.command == "benchmark":
-        from .bench import benchmark
+        from .bench import benchmark, benchmark_grid, grid_to_markdown, hardware_description
         from .models import edepth
+
+        if args.grid:
+            rows = benchmark_grid(args.presets, args.sizes, device=args.device, iters=args.iters)
+            table = grid_to_markdown(rows, hardware_description())
+            print(table)
+            if args.markdown:
+                args.markdown.write_text(table, encoding="utf-8")
+            return 0
 
         model = (
             edepth.from_checkpoint(args.checkpoint)

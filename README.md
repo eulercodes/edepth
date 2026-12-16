@@ -97,6 +97,19 @@ Highlights, and the reasoning behind each choice, are in [docs/ARCHITECTURE.md](
 - **Relative and metric** heads with the matching losses and evaluation protocol.
 - Checkpoints load with `torch.load(weights_only=True)` and rebuild the architecture from their own metadata.
 
+## Speed and size
+
+Cost per model (random weights, 2-thread CPU container, fp32, batch 1; full table in
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md)). These are **not** accuracy numbers:
+
+| model | params | 224 px | 308 px | 518 px |
+|---|---:|---:|---:|---:|
+| edepth-s | 25.9 M | 17 GFLOPs, 84 ms | 34 GFLOPs, 148 ms | 119 GFLOPs, 473 ms |
+| edepth-b | 101.9 M | 63 GFLOPs, 257 ms | 123 GFLOPs, 474 ms | 394 GFLOPs, 1461 ms |
+| edepth-l | 342.5 M | 221 GFLOPs, 832 ms | 427 GFLOPs, 1504 ms | 1327 GFLOPs, 4800 ms |
+
+Reproduce with `edepth benchmark --grid`.
+
 ## Data
 
 Point `data.root` at either layout (details in [docs/DATASETS.md](docs/DATASETS.md)):

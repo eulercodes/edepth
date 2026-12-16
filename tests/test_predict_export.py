@@ -104,3 +104,18 @@ def test_onnx_export_matches_pytorch(tmp_path):
 def test_onnx_rejects_bad_size(tmp_path, tiny_cfg):
     with pytest.raises(ValueError, match="multiples"):
         export_onnx(edepth(tiny_cfg), tmp_path / "x.onnx", 60, 64)
+
+
+def test_flops_and_grid_benchmark(tiny_cfg, tmp_path):
+    from edepth.bench import benchmark_grid, count_flops, grid_to_markdown
+
+    model = edepth(tiny_cfg)
+    f = count_flops(model, 64, 64)
+    assert f["gflops"] > 0
+    assert f["gflops"] == pytest.approx(f["gflops_encoder"] + f["gflops_decoder"])
+    # cost grows with resolution
+    assert count_flops(model, 128, 128)["gflops"] > 2 * f["gflops"]
+
+    rows = benchmark_grid(("s",), (28,), iters=1, warmup=0)
+    assert rows[0]["model"] == "edepth-s" and rows[0]["size"] == 28
+    assert "| edepth-s |" in grid_to_markdown(rows, "test-hw")

@@ -5,6 +5,14 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
+### Added
+- `edepth benchmark --grid`: parameters, GFLOPs (encoder/decoder split) and latency for every preset at several
+  input sizes, printed as a Markdown table (`--markdown FILE` to save it).
+- `edepth.bench.count_flops`, `benchmark_grid`, `grid_to_markdown`.
+- `docs/BENCHMARKS.md` with the first measured CPU figures for `s`, `b` and `l`; README "Speed and size" section.
+
 ## [2.0.1] - 2026-12-15
 
 ### Added
