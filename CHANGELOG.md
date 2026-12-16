@@ -5,6 +5,19 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-15
+
+### Added
+- `mypy` type-check job in CI (the source tree is now clean under mypy).
+- Release workflow: tagging `vX.Y.Z` builds the package and publishes a GitHub Release (notes from this file, marked Latest).
+- Coverage gate (`fail_under = 85`) in `pyproject.toml`.
+- Opt-in `network` tests with real pretrained DINOv2 weights, run weekly by `.github/workflows/pretrained.yml`.
+
+### Fixed
+- Class renamed `EDepth` -> `edepth` everywhere (API change vs. the 2.0.0 tag, if you already used it).
+- CI: torch/torchvision are installed together from the CPU index; ruff knows `edepth` is first-party.
+- `.gitignore` / `.dockerignore` no longer exclude the `edepth.data` package.
+
 ## [2.0.0] - 2026-12-15
 
 Ground-up rewrite. See [docs/REVIEW.md](docs/REVIEW.md) for the reasons and [docs/MIGRATION.md](docs/MIGRATION.md) for

@@ -51,7 +51,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q -ra"
+addopts = "-q -ra -m 'not network'"
+markers = ["network: downloads real pretrained weights (run with -m network)"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.ruff]
@@ -66,8 +67,14 @@ ignore = ["E501", "B905", "SIM108", "C408"]
 [tool.ruff.lint.isort]
 known-first-party = ["edepth"]
 
+[tool.coverage.run]
+source = ["edepth"]
+
+[tool.coverage.report]
+fail_under = 85
+exclude_lines = ["pragma: no cover", "if __name__ == .__main__.:"]
+
 [tool.mypy]
-python_version = "3.10"
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true

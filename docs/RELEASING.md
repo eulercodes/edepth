@@ -21,6 +21,19 @@ Mark breaking changes with `!` (`feat(config)!: rename optim.lr`) and a `BREAKIN
 ## Cutting a release
 
 1. Make sure `CHANGELOG.md` has your changes under `## [Unreleased]` and CI is green on `main`.
-2. `scripts/release.sh 2.0.1` bumps the version, dates the changelog, commits and creates the annotated tag `v2.0.1`.
+2. `scripts/release.sh 2.0.1` bumps the version, dates the changelog (the Unreleased notes become the 2.0.1 section),
+   commits, and creates the annotated tag `v2.0.1`.
 3. `git push origin HEAD && git push origin v2.0.1`.
-4. `gh release create v2.0.1 --title "edepth 2.0.1" --notes-from-tag` (or paste the changelog section).
+
+Pushing the tag starts `.github/workflows/release.yml`, which:
+
+- fails if the tag, `src/edepth/_version.py` and the `CHANGELOG.md` section do not all agree,
+- runs the test suite,
+- builds the sdist and wheel (`twine check`),
+- creates the GitHub Release with the changelog section as the notes and the build files attached.
+
+A stable tag (`v2.0.1`) is marked **Latest**. A tag with a suffix (`v2.1.0-rc1`) is published as a **pre-release**
+and never becomes Latest. To release a pre-release, put the base version in `_version.py` (`2.1.0`) and tag `v2.1.0-rc1`.
+
+If the workflow fails, fix the problem, delete the tag (`git push --delete origin v2.0.1 && git tag -d v2.0.1`),
+and tag again.

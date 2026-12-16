@@ -1,0 +1,55 @@
+name: Release
+# Push a tag such as v2.0.1 (scripts/release.sh creates it) and this workflow
+#   1. checks the tag matches src/edepth/_version.py and has a CHANGELOG section,
+#   2. runs the tests, 3. builds the sdist + wheel,
+#   4. creates the GitHub Release with the changelog section as notes and the files attached.
+# Stable tags become "Latest"; tags with a suffix (v2.1.0-rc1) are published as pre-releases.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+permissions: { contents: write }
+concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.11", cache: pip }
+
+      - name: Check tag, version and changelog agree
+        id: meta
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TAG_VERSION="${TAG#v}"
+          BASE_VERSION="${TAG_VERSION%%-*}"
+          FILE_VERSION="$(python -c "import re;print(re.search(r'\"(.+?)\"', open('src/edepth/_version.py').read()).group(1))")"
+          if [ "$BASE_VERSION" != "$FILE_VERSION" ]; then
+            echo "::error::tag $TAG does not match src/edepth/_version.py ($FILE_VERSION)"; exit 1
+          fi
+          python scripts/changelog_notes.py "$BASE_VERSION" > release_notes.md
+          if [ "$TAG_VERSION" != "$BASE_VERSION" ]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Test
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,onnx]"
+          pytest
+
+      - name: Build
+        run: |
+          pip install build twine
+          python -m build
+          twine check dist/*
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then FLAGS="--prerelease"; else FLAGS="--latest"; fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "edepth ${GITHUB_REF_NAME#v}" \
+            --notes-file release_notes.md \
+            --verify-tag $FLAGS

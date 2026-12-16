@@ -136,10 +136,12 @@ def main(argv: list[str] | None = None) -> int:
         from .models import edepth
 
         model = edepth.from_checkpoint(args.checkpoint)
+        height, width = args.size
         res = export_onnx(
             model,
             args.output,
-            *args.size,
+            height,
+            width,
             opset=args.opset,
             dynamic_batch=not args.static_batch,
             verify=not args.no_verify,
@@ -159,7 +161,8 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(
                 benchmark(
                     model,
-                    *args.size,
+                    args.size[0],
+                    args.size[1],
                     batch_size=args.batch_size,
                     device=args.device,
                     iters=args.iters,

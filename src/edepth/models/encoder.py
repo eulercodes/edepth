@@ -14,6 +14,7 @@ us:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 import timm
 import torch
@@ -38,17 +39,18 @@ class ViTEncoder(nn.Module):
         drop_path_rate: float = 0.0,
     ) -> None:
         super().__init__()
-        self.net = timm.create_model(
+        net: Any = timm.create_model(
             name,
             pretrained=pretrained,
             num_classes=0,  # drop the classification head
             dynamic_img_size=True,
             drop_path_rate=drop_path_rate,
         )
-        if not hasattr(self.net, "forward_intermediates") or not hasattr(self.net, "blocks"):
+        self.net = net
+        if not hasattr(net, "forward_intermediates") or not hasattr(net, "blocks"):
             raise ValueError(f"'{name}' is not a timm ViT-style model with forward_intermediates")
 
-        depth = len(self.net.blocks)
+        depth = len(net.blocks)
         idx = tuple(out_indices) if out_indices is not None else default_out_indices(depth)
         if len(set(idx)) != 4 or list(idx) != sorted(idx) or idx[0] < 0 or idx[-1] >= depth:
             raise ValueError(
@@ -57,10 +59,10 @@ class ViTEncoder(nn.Module):
         self.out_indices: tuple[int, ...] = idx
         # Blocks after the last tapped one would never receive gradients (breaks DDP and wastes
         # compute), so drop them.
-        self.net.blocks = self.net.blocks[: idx[-1] + 1]
+        net.blocks = net.blocks[: idx[-1] + 1]
 
-        self.embed_dim: int = self.net.embed_dim
-        self.patch_size: int = int(self.net.patch_embed.patch_size[0])
+        self.embed_dim: int = net.embed_dim
+        self.patch_size: int = int(net.patch_embed.patch_size[0])
         self.frozen = False
 
     def set_frozen(self, frozen: bool) -> None:

@@ -73,6 +73,7 @@ class edepth(nn.Module):
         head = self.decoder.head3
         with torch.no_grad():
             head.weight.mul_(0.1)
+            assert head.bias is not None
             head.bias.fill_(1.0 if self.config.mode == "relative" else 0.0)
 
     # ---------------------------------------------------------------- forward

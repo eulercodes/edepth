@@ -153,7 +153,7 @@ def predict_video(predictor: Predictor, src: Path, dst: Path, cmap: str = "turbo
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     dst.parent.mkdir(parents=True, exist_ok=True)
-    writer = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w * 2, h))
+    writer = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w * 2, h))  # type: ignore[attr-defined]
     try:
         while True:
             ok, frame_bgr = cap.read()

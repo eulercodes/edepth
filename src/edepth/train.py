@@ -13,9 +13,10 @@ import math
 import os
 import random
 import time
+from collections.abc import Sized
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import torch
@@ -123,7 +124,7 @@ class Trainer:
 
         # data
         d = cfg.data
-        self.train_sampler = (
+        self.train_sampler: DistributedSampler | None = (
             DistributedSampler(self.train_set, shuffle=True, drop_last=True, seed=cfg.train.seed)
             if self.dist.distributed
             else None
@@ -141,7 +142,7 @@ class Trainer:
         if len(self.train_loader) == 0:
             raise RuntimeError(
                 f"data.batch_size={d.batch_size} is larger than the training set "
-                f"({len(self.train_set)} samples per rank) - nothing to iterate over"
+                f"({len(cast(Sized, self.train_set))} samples per rank) - nothing to iterate over"
             )
         self.val_loader = (
             DataLoader(
@@ -262,8 +263,10 @@ class Trainer:
 
             last_micro = (i + 1) % accum == 0
             sync = (
-                contextlib.nullcontext() if (last_micro or not self.dist.distributed) else self.ddp.no_sync()
-            )  # type: ignore[union-attr]
+                contextlib.nullcontext()
+                if (last_micro or not self.dist.distributed)
+                else cast(Any, self.ddp).no_sync()
+            )
             with sync:
                 with autocast_context(self.device, self.precision):
                     pred = self.ddp(image)

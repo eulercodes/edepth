@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from typing import Any
 
 import torch
 import torch.nn.functional as F
@@ -50,7 +51,7 @@ def evaluate(
     was_training = model.training
     model.eval()
     meter = MetricMeter(device)
-    inner = model.module if hasattr(model, "module") else model
+    inner: Any = model.module if hasattr(model, "module") else model
     try:
         for i, batch in enumerate(loader):
             if max_batches is not None and i >= max_batches:

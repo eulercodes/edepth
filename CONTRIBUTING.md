@@ -10,6 +10,8 @@ python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev,onnx]"
 pytest                          # CPU only, offline, no pretrained weights needed
 ruff check . && ruff format .
+mypy src                        # type check
+pytest -m network               # optional: real pretrained weights (needs internet)
 ```
 
 ## Ground rules
@@ -26,7 +28,7 @@ ruff check . && ruff format .
 ## Pull requests
 
 1. Branch from `main`; one topic per PR.
-2. CI must pass (`ruff`, `pytest` on Python 3.10 - 3.12).
+2. CI must pass (`ruff`, `mypy`, `pytest` on Python 3.10 - 3.12, Docker build).
 3. Describe *why*, not just *what*; link the issue.
 4. By contributing you agree your work is released under the project's [MIT license](LICENSE).
 
