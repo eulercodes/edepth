@@ -19,7 +19,20 @@ s = s.replace("## [Unreleased]", f"## [Unreleased]\n\n## [{ver}] - {today}", 1)
 open(p, "w").write(s)
 PY
 
-git add src/edepth/_version.py CHANGELOG.md
+python3 - "$VER" "$TODAY" <<'PY'
+import re, sys
+ver, today = sys.argv[1:]
+p = "CITATION.cff"; s = open(p).read()
+s = re.sub(r"^version: .*$", f"version: {ver}", s, flags=re.M)
+s = re.sub(r"^date-released: .*$", f'date-released: "{today}"', s, flags=re.M)
+open(p, "w").write(s)
+p = "README.md"; s = open(p).read()
+s = re.sub(r"(  version = \{)[^}]*(\},)", rf"\g<1>{ver}\g<2>", s)
+s = re.sub(r"(  year    = \{)\d{4}(\},)", rf"\g<1>{today[:4]}\g<2>", s)
+open(p, "w").write(s)
+PY
+
+git add src/edepth/_version.py CHANGELOG.md CITATION.cff README.md
 git commit -q -m "chore(release): v$VER"
 git tag -a "v$VER" -m "edepth $VER"
 echo "created commit and tag v$VER. Publish with:"

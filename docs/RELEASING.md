@@ -21,7 +21,7 @@ Mark breaking changes with `!` (`feat(config)!: rename optim.lr`) and a `BREAKIN
 ## Cutting a release
 
 1. Make sure `CHANGELOG.md` has your changes under `## [Unreleased]` and CI is green on `main`.
-2. `scripts/release.sh 2.0.1` bumps the version, dates the changelog (the Unreleased notes become the 2.0.1 section),
+2. `scripts/release.sh 2.0.1` bumps the version (in `_version.py`, `CITATION.cff` and the README BibTeX entry), dates the changelog (the Unreleased notes become the 2.0.1 section),
    commits, and creates the annotated tag `v2.0.1`.
 3. `git push origin HEAD && git push origin v2.0.1`.
 

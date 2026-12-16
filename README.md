@@ -18,10 +18,10 @@ into a full-resolution depth map. One codebase trains two kinds of model:
 | `relative` | affine-invariant **disparity** (scale and shift unknown) | scale-shift-invariant loss + gradient matching (MiDaS / Depth Anything recipe) | per-image least-squares alignment, then standard depth metrics |
 | `metric` | **depth in metres**, bounded to `[min_depth, max_depth]` | SiLog (Eigen et al.) | as is |
 
-> **Status: version 2.0 is a ground-up rewrite** of the original 1.x prototype (see [docs/REVIEW.md](docs/REVIEW.md) for
-> why). The pipeline is covered by 90+ automated tests on CPU with synthetic data, but **no pretrained edepth weights and
-> no benchmark numbers are published yet** - the tables you would expect here are intentionally absent rather than
-> invented. See [Roadmap](#roadmap).
+> **Status: edepth 2 is a ground-up rewrite** of the original 1.x prototype (see [docs/REVIEW.md](docs/REVIEW.md) for
+> why). The pipeline is covered by 100+ automated tests on CPU with synthetic data, but **no pretrained edepth weights and
+> no accuracy numbers are published yet** - the tables you would expect here are intentionally absent rather than
+> invented. Only size and speed are measured (see below). See [Roadmap](#roadmap).
 
 ## Install
 
@@ -155,7 +155,7 @@ If this project helps your work, see [CITATION.cff](CITATION.cff) (GitHub's "Cit
   author  = {Asgharzadeh, Ehsan},
   title   = {edepth: monocular depth estimation with DINOv2 and a Dense Prediction Transformer decoder},
   year    = {2026},
-  version = {2.3.0},
+  version = {2.3.1},
   url     = {https://github.com/eulercodes/edepth}
 }
 ```

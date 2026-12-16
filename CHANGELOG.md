@@ -5,6 +5,15 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-16
+
+### Fixed
+- `CITATION.cff` and the README BibTeX entry still said version 2.0.0. `scripts/release.sh` now updates both, and
+  `tests/test_version_sync.py` fails if any of them disagree with `edepth.__version__`.
+
+### Removed
+- `docs/HISTORY_RESET.md` and `scripts/reset_history.sh` (one-off maintenance material, not part of the project).
+
 ## [2.3.0] - 2026-12-16
 
 ### Added
