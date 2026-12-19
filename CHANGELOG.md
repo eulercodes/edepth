@@ -5,6 +5,16 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-19
+
+### Added
+- `edepth pointcloud` (binary PLY with colours) and `edepth normals` (PNG / `.npy`), from a metric model or an
+  existing depth `.npy`; `--hfov` / `--fx` for the camera; `--relative-ok` for a distorted pseudo-depth from relative
+  models (refused by default).
+- `edepth.geometry`: `Intrinsics`, `point_map`, `depth_to_points`, `depth_to_normals`, `normals_to_rgb`, `write_ply`.
+  No new dependencies.
+- `docs/GEOMETRY.md`. Tests check normals against analytic planes and a sphere.
+
 ## [2.4.0] - 2026-12-16
 
 ### Added

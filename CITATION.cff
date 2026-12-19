@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "edepth: monocular depth estimation with DINOv2 and a Dense Prediction Transformer decoder"
 type: software
-version: 2.4.0
-date-released: "2026-12-16"
+version: 2.5.0
+date-released: "2026-12-19"
 license: MIT
 repository-code: "https://github.com/eulercodes/edepth"
 authors:

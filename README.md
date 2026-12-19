@@ -84,7 +84,7 @@ src/edepth/
   predict.py   images / folders / video, flip-TTA, 16-bit PNG + colour output
   export.py    ONNX export with an ONNX Runtime parity check
 configs/       NYUv2 relative + metric, KITTI metric, CPU debug
-docs/          architecture, literature, training, datasets, benchmarks, edge deployment, model hub, migration, review of 1.x
+docs/          architecture, literature, training, datasets, benchmarks, edge deployment, model hub, 3D output, migration, review of 1.x
 ```
 
 ![architecture](https://raw.githubusercontent.com/eulercodes/edepth/main/docs/assets/architecture.svg)
@@ -96,6 +96,12 @@ Highlights, and the reasoning behind each choice, are in [docs/ARCHITECTURE.md](
 - A real **DPT decoder** with a four-level feature pyramid, not four copies of the same 1/14-resolution map.
 - **Relative and metric** heads with the matching losses and evaluation protocol.
 - Checkpoints load with `torch.load(weights_only=True)` and rebuild the architecture from their own metadata.
+
+## 3D output
+
+`edepth pointcloud` writes a coloured `.ply` and `edepth normals` a surface-normal map from a metric model (or any
+metric depth `.npy`); the camera is given with `--hfov` or `--fx`. Details and limits:
+[docs/GEOMETRY.md](https://github.com/eulercodes/edepth/blob/main/docs/GEOMETRY.md).
 
 ## Speed and size
 
@@ -155,7 +161,7 @@ If this project helps your work, see [CITATION.cff](https://github.com/eulercode
   author  = {Asgharzadeh, Ehsan},
   title   = {edepth: monocular depth estimation with DINOv2 and a Dense Prediction Transformer decoder},
   year    = {2026},
-  version = {2.4.0},
+  version = {2.5.0},
   url     = {https://github.com/eulercodes/edepth}
 }
 ```

@@ -93,6 +93,36 @@ def _build_parser() -> argparse.ArgumentParser:
     b.add_argument("--sizes", type=int, nargs="+", default=[224, 308, 518], help="with --grid (square sizes)")
     b.add_argument("--markdown", type=Path, help="with --grid: also write the table to this file")
 
+    for name, text in (
+        ("pointcloud", "depth -> 3D point cloud (.ply, with colours)"),
+        ("normals", "depth -> surface-normal map (.png) and optional .npy"),
+    ):
+        g = sub.add_parser(name, help=text)
+        g.add_argument("--input", "-i", required=True, help="RGB image")
+        g.add_argument("--output", "-o", required=True, type=Path)
+        src_g = g.add_mutually_exclusive_group(required=True)
+        src_g.add_argument("--checkpoint", help="model reference (file, zoo name or owner/repo)")
+        src_g.add_argument(
+            "--depth", type=Path, help="existing depth in metres as .npy, same size as the image"
+        )
+        g.add_argument("--device", default="auto")
+        g.add_argument("--input-size", type=int, default=518)
+        g.add_argument(
+            "--hfov", type=float, default=60.0, help="horizontal field of view in degrees (default 60)"
+        )
+        g.add_argument("--fx", type=float, help="focal length in pixels; overrides --hfov")
+        g.add_argument("--fy", type=float, help="vertical focal length in pixels (default: --fx)")
+        g.add_argument(
+            "--relative-ok",
+            action="store_true",
+            help="allow a relative (disparity) model: output uses a distorted, unitless pseudo-depth",
+        )
+        if name == "pointcloud":
+            g.add_argument("--stride", type=int, default=2, help="keep every N-th pixel (default 2)")
+            g.add_argument("--max-depth", type=float, help="drop points farther than this")
+        else:
+            g.add_argument("--save-npy", action="store_true", help="also write the (H, W, 3) normals as .npy")
+
     h = sub.add_parser(
         "hub-prepare", help="package a checkpoint (weights, config, model card) for the Hugging Face Hub"
     )
@@ -218,6 +248,54 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
+
+    elif args.command in ("pointcloud", "normals"):
+        from . import geometry
+        from .data.datasets import read_rgb
+
+        rgb = read_rgb(args.input)
+        height, width = rgb.shape[:2]
+        if args.depth is not None:
+            import numpy as np
+
+            depth = np.load(args.depth).astype("float32")
+            if depth.shape != (height, width):
+                raise SystemExit(f"--depth is {depth.shape}, the image is {(height, width)}: they must match")
+        else:
+            from .predict import Predictor
+
+            predictor = Predictor(args.checkpoint, args.device, args.input_size)
+            depth = predictor.predict(rgb)
+            if predictor.mode == "relative":
+                if not args.relative_ok:
+                    raise SystemExit(
+                        "this model predicts relative depth (up to scale and shift), so a metric 3D result is not "
+                        "possible. Use a metric model, pass --depth with metric depth, or add --relative-ok for a "
+                        "distorted, unitless visualisation."
+                    )
+                depth = geometry.relative_to_pseudo_depth(depth)
+        k = (
+            geometry.Intrinsics.from_focal(width, height, args.fx, args.fy)
+            if args.fx
+            else geometry.Intrinsics.from_hfov(width, height, args.hfov)
+        )
+        if args.command == "pointcloud":
+            pts, cols = geometry.depth_to_points(depth, k, rgb, stride=args.stride, max_depth=args.max_depth)
+            geometry.write_ply(args.output, pts, cols)
+            print(f"wrote {len(pts)} points to {args.output}")
+        else:
+            import cv2
+
+            normals, valid = geometry.depth_to_normals(depth, k)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(
+                str(args.output), cv2.cvtColor(geometry.normals_to_rgb(normals, valid), cv2.COLOR_RGB2BGR)
+            )
+            if args.save_npy:
+                import numpy as np
+
+                np.save(args.output.with_suffix(".npy"), normals)
+            print(f"wrote {args.output} ({100 * valid.mean():.0f}% of pixels have a valid normal)")
 
     elif args.command == "hub-prepare":
         from .zoo import prepare_hub_folder
