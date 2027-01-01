@@ -57,7 +57,7 @@ jobs:
             --verify-tag $FLAGS
 
       - name: Keep the built files for the PyPI job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: dist, path: dist/, if-no-files-found: error }
 
   # Publishes to PyPI with "trusted publishing" (OpenID Connect): no API token is stored anywhere.
